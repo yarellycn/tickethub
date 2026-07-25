@@ -1,0 +1,44 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# .NET build output
+bin/
+obj/
+artifacts/
+
+# Test and coverage output
+TestResults/
+test-results/
+coverage/
+coverage.*
+*.trx
+
+# NuGet package output
+*.nupkg
+*.snupkg
+
+# User-specific IDE files
+.vs/
+.idea/
+*.suo
+*.user
+*.rsuser
+*.userprefs
+*.sln.docstates
+
+# VS Code local workspace files
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Logs
+*.log
+*.binlog
+
+# OS files
+.DS_Store
+Thumbs.db

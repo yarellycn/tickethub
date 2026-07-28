@@ -7,5 +7,5 @@ public class TicketItem
     public required int Quantity { get; set; }
     public required decimal UnitPrice { get; set; }
     public int TicketId { get; set; }
-    public required Ticket Ticket { get; set; }
+    public Ticket Ticket { get; set; } = null!;
 }

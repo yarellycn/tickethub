@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using TicketHub.Api.Contracts.Tickets;
 using TicketHub.Api.Data;
 using TicketHub.Api.Entities;
@@ -14,6 +15,35 @@ public class TicketsController : ControllerBase
     public TicketsController(TicketHubDbContext dbContext)
     {
         _dbContext = dbContext;
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetTicket(int id, CancellationToken cancellationToken)
+    {
+        Ticket? ticket = await _dbContext.Tickets
+            .AsNoTracking()
+            .Include(ticket => ticket.Items)
+            .SingleOrDefaultAsync(ticket => ticket.Id == id, cancellationToken);
+
+        if (ticket is null)
+        {
+            return NotFound($"No ticket found with id {id}.");
+        }
+
+        GetTicketResponse response = new()
+        {
+            Id = ticket.Id,
+            Store = ticket.Store,
+            PurchaseDate = ticket.PurchaseDate,
+            Items = ticket.Items.Select(item => new GetTicketItemResponse
+            {
+                Name = item.Name,
+                Quantity = item.Quantity,
+                UnitPrice = item.UnitPrice
+            }).ToList(),
+        };
+
+        return Ok(response);
     }
 
     [HttpPost]

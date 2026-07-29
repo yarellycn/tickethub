@@ -14,30 +14,6 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     private readonly HttpClient _client;
     private readonly TicketHubApiFactory _factory;
 
-    private static CreateTicketRequest CreateValidRequest()
-    {
-        return new CreateTicketRequest
-        {
-            Store = "Carrefour",
-            PurchaseDate = new DateTime(2026, 7, 28),
-            Items =
-            [
-                new CreateTicketItemRequest
-                {
-                    Name = "Milk",
-                    Quantity = 2,
-                    UnitPrice = 1.50m
-                },
-                new CreateTicketItemRequest
-                {
-                    Name = "Bread",
-                    Quantity = 1,
-                    UnitPrice = 2.20m
-                }
-            ]
-        };
-    }
-
     public CreateTicketTests(TicketHubApiFactory factory)
     {
         _client = factory.CreateClient();
@@ -58,7 +34,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithValidRequest_ReturnsCreated()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
 
         // Act
         HttpResponseMessage response =
@@ -72,7 +48,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithValidRequest_ReturnsGeneratedId()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
 
         // Act
         HttpResponseMessage response =
@@ -91,7 +67,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithValidRequest_ReturnsTicketLocation()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
 
         // Act
         HttpResponseMessage response =
@@ -113,7 +89,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithEmptyStore_ReturnsBadRequest()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Store = "";
 
         // Act
@@ -128,7 +104,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithWhitespaceStore_ReturnsBadRequest()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Store = "   ";
 
         // Act
@@ -143,7 +119,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithNoItems_ReturnsBadRequest()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Items = [];
 
         // Act
@@ -157,7 +133,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     [Fact]
     public async Task CreateTicket_WithNullItems_ReturnsBadRequest()
     {
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Items = null!;
 
         HttpResponseMessage response =
@@ -170,7 +146,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithEmptyItemName_ReturnsBadRequest()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Items[0].Name = "";
 
         // Act
@@ -185,7 +161,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithWhitespaceItemName_ReturnsBadRequest()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Items[0].Name = "   ";
 
         // Act
@@ -200,7 +176,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithZeroQuantity_ReturnsBadRequest()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Items[0].Quantity = 0;
 
         // Act
@@ -215,7 +191,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithNegativeQuantity_ReturnsBadRequest()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Items[0].Quantity = -1;
 
         // Act
@@ -230,7 +206,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithNegativeUnitPrice_ReturnsBadRequest()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Items[0].UnitPrice = -0.01m;
 
         // Act
@@ -245,7 +221,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithZeroUnitPrice_ReturnsCreated()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
         request.Items[0].UnitPrice = 0m;
 
         // Act
@@ -260,7 +236,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     public async Task CreateTicket_WithValidRequest_SavesMappedTicketAndAllItems()
     {
         // Arrange
-        CreateTicketRequest request = CreateValidRequest();
+        CreateTicketRequest request = TicketTestData.CreateValidRequest();
 
         // Act
         HttpResponseMessage response =
@@ -287,7 +263,6 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
         Assert.NotNull(savedTicket);
         Assert.Equal(request.Store, savedTicket.Store);
         Assert.Equal(request.PurchaseDate, savedTicket.PurchaseDate);
-
         Assert.Equal(2, savedTicket.Items.Count);
 
         Assert.Contains(

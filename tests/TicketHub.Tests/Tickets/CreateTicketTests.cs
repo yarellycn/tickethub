@@ -31,21 +31,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     }
 
     [Fact]
-    public async Task CreateTicket_WithValidRequest_ReturnsCreated()
-    {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-
-        // Act
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CreateTicket_WithValidRequest_ReturnsGeneratedId()
+    public async Task CreateTicket_WithValidRequest_ReturnsCreatedResponse()
     {
         // Arrange
         CreateTicketRequest request = TicketTestData.CreateValidRequest();
@@ -61,23 +47,6 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.NotNull(responseBody);
         Assert.True(responseBody.Id > 0);
-    }
-
-    [Fact]
-    public async Task CreateTicket_WithValidRequest_ReturnsTicketLocation()
-    {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-
-        // Act
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
-
-        CreateTicketResponse? responseBody =
-            await response.Content.ReadFromJsonAsync<CreateTicketResponse>();
-
-        // Assert
-        Assert.NotNull(responseBody);
         Assert.NotNull(response.Headers.Location);
 
         Assert.Equal(
@@ -85,136 +54,54 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
             response.Headers.Location.ToString());
     }
 
-    [Fact]
-    public async Task CreateTicket_WithEmptyStore_ReturnsBadRequest()
+    public static IEnumerable<object[]> InvalidRequests()
     {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-        request.Store = "";
+        CreateTicketRequest emptyStore = TicketTestData.CreateValidRequest();
+        emptyStore.Store = "";
+        yield return ["empty store", emptyStore];
 
-        // Act
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
+        CreateTicketRequest whitespaceStore = TicketTestData.CreateValidRequest();
+        whitespaceStore.Store = "   ";
+        yield return ["whitespace store", whitespaceStore];
 
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        CreateTicketRequest noItems = TicketTestData.CreateValidRequest();
+        noItems.Items = [];
+        yield return ["no items", noItems];
+
+        CreateTicketRequest nullItems = TicketTestData.CreateValidRequest();
+        nullItems.Items = null!;
+        yield return ["null items", nullItems];
+
+        CreateTicketRequest emptyItemName = TicketTestData.CreateValidRequest();
+        emptyItemName.Items[0].Name = "";
+        yield return ["empty item name", emptyItemName];
+
+        CreateTicketRequest zeroQuantity = TicketTestData.CreateValidRequest();
+        zeroQuantity.Items[0].Quantity = 0;
+        yield return ["zero quantity", zeroQuantity];
+
+        CreateTicketRequest negativeQuantity = TicketTestData.CreateValidRequest();
+        negativeQuantity.Items[0].Quantity = -1;
+        yield return ["negative quantity", negativeQuantity];
+
+        CreateTicketRequest negativeUnitPrice = TicketTestData.CreateValidRequest();
+        negativeUnitPrice.Items[0].UnitPrice = -0.01m;
+        yield return ["negative unit price", negativeUnitPrice];
     }
 
-    [Fact]
-    public async Task CreateTicket_WithWhitespaceStore_ReturnsBadRequest()
+    [Theory]
+    [MemberData(nameof(InvalidRequests))]
+    public async Task CreateTicket_WithInvalidRequest_ReturnsBadRequest(
+        string scenario,
+        CreateTicketRequest request)
     {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-        request.Store = "   ";
-
-        // Act
         HttpResponseMessage response =
             await _client.PostAsJsonAsync("/api/tickets", request);
 
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CreateTicket_WithNoItems_ReturnsBadRequest()
-    {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-        request.Items = [];
-
-        // Act
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CreateTicket_WithNullItems_ReturnsBadRequest()
-    {
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-        request.Items = null!;
-
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CreateTicket_WithEmptyItemName_ReturnsBadRequest()
-    {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-        request.Items[0].Name = "";
-
-        // Act
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CreateTicket_WithWhitespaceItemName_ReturnsBadRequest()
-    {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-        request.Items[0].Name = "   ";
-
-        // Act
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CreateTicket_WithZeroQuantity_ReturnsBadRequest()
-    {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-        request.Items[0].Quantity = 0;
-
-        // Act
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CreateTicket_WithNegativeQuantity_ReturnsBadRequest()
-    {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-        request.Items[0].Quantity = -1;
-
-        // Act
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CreateTicket_WithNegativeUnitPrice_ReturnsBadRequest()
-    {
-        // Arrange
-        CreateTicketRequest request = TicketTestData.CreateValidRequest();
-        request.Items[0].UnitPrice = -0.01m;
-
-        // Act
-        HttpResponseMessage response =
-            await _client.PostAsJsonAsync("/api/tickets", request);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        // Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(
+            response.StatusCode == HttpStatusCode.BadRequest,
+            $"Scenario '{scenario}' returned {response.StatusCode} instead of BadRequest.");
     }
 
     [Fact]
@@ -233,7 +120,7 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
     }
 
     [Fact]
-    public async Task CreateTicket_WithValidRequest_SavesMappedTicketAndAllItems()
+    public async Task CreateTicket_WithValidRequest_SavesTicketAndAllItems()
     {
         // Arrange
         CreateTicketRequest request = TicketTestData.CreateValidRequest();

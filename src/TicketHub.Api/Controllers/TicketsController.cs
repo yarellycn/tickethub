@@ -11,9 +11,9 @@ public class TicketsController : ControllerBase
 {
     private readonly TicketHubDbContext _dbContext;
 
-    public TicketsController(TicketHubDbContext ticketDb)
+    public TicketsController(TicketHubDbContext dbContext)
     {
-        _dbContext = ticketDb;
+        _dbContext = dbContext;
     }
 
     [HttpPost]

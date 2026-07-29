@@ -29,10 +29,10 @@ public class TicketHubApiFactory : WebApplicationFactory<Program>
             using ServiceProvider serviceProvider = services.BuildServiceProvider();
             using IServiceScope scope = serviceProvider.CreateScope();
 
-            TicketHubDbContext database =
+            TicketHubDbContext dbContext =
                 scope.ServiceProvider.GetRequiredService<TicketHubDbContext>();
 
-            database.Database.EnsureCreated();
+            dbContext.Database.EnsureCreated();
         });
     }
 

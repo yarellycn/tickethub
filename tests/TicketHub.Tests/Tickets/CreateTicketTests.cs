@@ -275,12 +275,12 @@ public class CreateTicketTests : IClassFixture<TicketHubApiFactory>, IAsyncLifet
 
         using IServiceScope scope = _factory.Services.CreateScope();
 
-        TicketHubDbContext database =
+        TicketHubDbContext dbContext =
             scope.ServiceProvider.GetRequiredService<TicketHubDbContext>();
 
-        Assert.Equal(1, await database.Tickets.CountAsync());
+        Assert.Equal(1, await dbContext.Tickets.CountAsync());
 
-        Ticket? savedTicket = await database.Tickets
+        Ticket? savedTicket = await dbContext.Tickets
             .Include(ticket => ticket.Items)
             .SingleOrDefaultAsync(ticket => ticket.Id == responseBody.Id);
 

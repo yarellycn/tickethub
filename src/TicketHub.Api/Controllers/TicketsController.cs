@@ -17,6 +17,60 @@ public class TicketsController : ControllerBase
         _dbContext = dbContext;
     }
 
+    [HttpGet]
+    public async Task<IActionResult> GetTicketsPaginated(
+        CancellationToken cancellationToken,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10)
+    {
+        if (page <= 0)
+        {
+            return BadRequest("Page must be greater than zero.");
+        }
+
+        if (pageSize <= 0)
+        {
+            return BadRequest("Page size must be greater than zero.");
+        }
+
+        if (pageSize > 100)
+        {
+            return BadRequest("Page size cannot be greater than 100.");
+        }
+
+        long ticketsToSkip = (long)pageSize * (page - 1);
+
+        if (ticketsToSkip > int.MaxValue)
+        {
+            return BadRequest("Requested page is too large.");
+        }
+
+        int totalCount = await _dbContext.Tickets.CountAsync(cancellationToken);
+
+        List<GetTicketListItemResponse> paginatedResult = await _dbContext.Tickets
+            .AsNoTracking()
+            .OrderByDescending(ticket => ticket.PurchaseDate)
+            .ThenByDescending(ticket => ticket.Id)
+            .Skip((int)ticketsToSkip)
+            .Take(pageSize)
+            .Select(ticket => new GetTicketListItemResponse
+            {
+                Id = ticket.Id,
+                Store = ticket.Store,
+                PurchaseDate = ticket.PurchaseDate
+            }).ToListAsync(cancellationToken);
+
+        GetTicketsResponse result = new()
+        {
+            Items = paginatedResult,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        };
+
+        return Ok(result);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetTicket(int id, CancellationToken cancellationToken)
     {

@@ -1,8 +1,10 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TicketHub.Api.Contracts.Tickets;
 using TicketHub.Api.Data;
 using TicketHub.Api.Entities;
+using TicketHub.Api.Filters.Tickets;
 
 namespace TicketHub.Api.Controllers;
 
@@ -19,40 +21,53 @@ public class TicketsController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetTicketsPaginated(
-        CancellationToken cancellationToken,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10)
+        [FromQuery] GetTicketsRequest request,
+        CancellationToken cancellationToken = default)
     {
-        if (page <= 0)
+        if (request.Page <= 0)
         {
             return BadRequest("Page must be greater than zero.");
         }
 
-        if (pageSize <= 0)
+        if (request.PageSize <= 0)
         {
             return BadRequest("Page size must be greater than zero.");
         }
 
-        if (pageSize > 100)
+        if (request.PageSize > 100)
         {
             return BadRequest("Page size cannot be greater than 100.");
         }
 
-        long ticketsToSkip = (long)pageSize * (page - 1);
+        if (request.PurchaseDateFrom > request.PurchaseDateTo)
+        {
+            return BadRequest("Starting date cannot be later than the ending date.");
+        }
+
+        Expression<Func<Ticket, bool>> filter =
+            TicketFilterExpressionBuilder.Build(
+                request.Store,
+                request.PurchaseDateFrom,
+                request.PurchaseDateTo);
+
+        long ticketsToSkip = (long)request.PageSize * (request.Page - 1);
 
         if (ticketsToSkip > int.MaxValue)
         {
             return BadRequest("Requested page is too large.");
         }
 
-        int totalCount = await _dbContext.Tickets.CountAsync(cancellationToken);
-
-        List<GetTicketListItemResponse> paginatedResult = await _dbContext.Tickets
+        IQueryable<Ticket> query = _dbContext.Tickets
             .AsNoTracking()
+            .Where(filter);
+
+        int totalCount = await query.CountAsync(cancellationToken);
+
+        List<GetTicketListItemResponse> paginatedResult = await query
             .OrderByDescending(ticket => ticket.PurchaseDate)
             .ThenByDescending(ticket => ticket.Id)
             .Skip((int)ticketsToSkip)
-            .Take(pageSize)
+            .Take(request.PageSize)
             .Select(ticket => new GetTicketListItemResponse
             {
                 Id = ticket.Id,
@@ -63,8 +78,8 @@ public class TicketsController : ControllerBase
         GetTicketsResponse result = new()
         {
             Items = paginatedResult,
-            Page = page,
-            PageSize = pageSize,
+            Page = request.Page,
+            PageSize = request.PageSize,
             TotalCount = totalCount
         };
 
